@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>File Watcher</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            background-color: #f4f4f9;
+            color: #333;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #444;
+            text-align: center;
+        }
+        #logs {
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 300px;
+            max-height: 70vh; /* Use viewport height for responsiveness */
+            overflow-y: auto;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: background-color 0.3s;
+        }
+        p {
+            margin: 0 0 8px 0;
+            padding: 4px 0;
+            border-bottom: 1px solid #eee;
+            word-wrap: break-word; /* Ensure long lines don't break the layout */
+            font-family: "SF Mono", "Fira Code", "Fira Mono", "Roboto Mono", monospace;
+            font-size: 0.9em;
+        }
+        p:last-child {
+            border-bottom: none;
+        }
+    </style>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const logContainer = document.getElementById("logs");
+            
+            function connect() {
+                // Use the page's protocol (http/https) to determine the WebSocket protocol (ws/wss).
+                const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const socket = new WebSocket(`${wsProtocol}//${window.location.host}`);
+
+                socket.onopen = () => {
+                    console.log("WebSocket connection established!");
+                };
+
+                socket.onmessage = (event) => {
+                    try {
+                        const message = JSON.parse(event.data);
+                        print(message);
+                    } catch (e) {
+                        console.error("Error parsing message data:", e);
+                    }
+                };
+
+                socket.onclose = () => {
+                    console.log("WebSocket connection closed. Attempting to reconnect in 3 seconds...");
+                    // Simple reconnect logic: try to reconnect after a delay.
+                    setTimeout(connect, 3000);
+                };
+
+                socket.onerror = (error) => {
+                    console.error("WebSocket error:", error);
+                    socket.close(); // Close the connection on error to trigger the onclose reconnect logic.
+                };
+            }
+
+            function print(message) {
+                const newLog = document.createElement("p");
+                newLog.textContent = message.content;
+                logContainer.appendChild(newLog);
+                
+                // Auto-scroll to the bottom to show the latest logs.
+                logContainer.scrollTop = logContainer.scrollHeight;
+            }
+
+            // Initial connection attempt
+            connect();
+        });
+    </script>
+</head>
+<body>
+    <div class="container">
+        <h1>Real-Time Log Watcher</h1>
+        <div id="logs"></div>
+    </div>
+</body>
+</html>
+
